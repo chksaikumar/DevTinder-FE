@@ -1,81 +1,58 @@
-import axios from "axios";
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { addRequests } from "../redux/RequestSlice";
+import { addRequests, removeRequestById } from "../redux/RequestSlice";
+import { api, messageOf } from "../lib/api";
+import Avatar from "./Avatar.jsx";
 
-const ROOT_URL = import.meta.env.VITE_API_URL;
-
-const ConnectionReceived = () => {
-  const [error, setError] = useState(null);
+export default function ConnectionReceived() {
   const dispatch = useDispatch();
-
-  // Corrected selector to extract the array from state
-  const receivedRequests = useSelector((state) => state.request || []);
-
-  const requestfetchd = async () => {
-    try {
-      const res = await axios.get(`${ROOT_URL}/user/requests/received`, {
-        withCredentials: true,
-      });
-      dispatch(addRequests(res.data.connectionRequests));
-    } catch (err) {
-      setError(true);
-    }
-  };
+  const signedIn = useSelector((store) => Boolean(store.user));
+  const requests = useSelector((store) => store.request);
+  const [error, setError] = useState("");
+  const [closing, setClosing] = useState({});
 
   useEffect(() => {
-    requestfetchd();
-  }, []);
+    if (!signedIn) return;
+    api
+      .get("/user/requests/received")
+      .then((res) => dispatch(addRequests(res.data.connectionRequests || [])))
+      .catch((err) => setError(messageOf(err, "Requests didn't load. Refresh to try again.")));
+  }, [signedIn, dispatch]);
+
+  const review = async (id, choice) => {
+    if (closing[id]) return;
+    setClosing((c) => ({ ...c, [id]: choice }));
+    setError("");
+    try {
+      await Promise.all([api.post(`/request/review/${choice}/${id}`), new Promise((done) => setTimeout(done, 380))]);
+      dispatch(removeRequestById(id));
+    } catch (err) {
+      setError(messageOf(err, "Your answer wasn't saved. Try again."));
+    }
+    setClosing((c) => ({ ...c, [id]: undefined }));
+  };
 
   return (
-    <>
-      <p className="p-4 pb-2 text-xs opacity-60 tracking-wide flex items-center justify-center">
-        Connection Requests
-      </p>
-
-      <div className="flex justify-center">
-        {error && <p className="text-red-500">Failed to load requests.</p>}
-
-        <ul className="list bg-base-300 rounded-box shadow-md mt-3 w-full max-w-2xl">
-          {receivedRequests.length === 0 ? (
-            <li className="p-4 text-sm text-center">No requests found.</li>
-          ) : (
-            receivedRequests.map((req) => {
-              const user = req.fromUserId;
-              return (
-                <li
-                  key={req._id}
-                  className="list-row w-full p-4 border-b flex items-center gap-4"
-                >
-                  <img
-                    className="size-12 rounded-box"
-                    src={user.photourl}
-                    alt={user.firstName}
-                  />
-                  <div className="flex-1">
-                    <div className="font-semibold">
-                      {user.firstName} {user.lastName}
-                    </div>
-                    <div className="text-xs uppercase font-semibold opacity-60">
-                      {user.bio}
-                    </div>
-                    <p className="text-xs mt-1">
-                      Skilled in {user.skills?.join(", ") || "N/A"} • Age:{" "}
-                      {user.age}
-                    </p>
-                  </div>
-                  <div className="flex flex-col gap-1">
-                    <button className="btn btn-sm btn-success">Accept</button>
-                    <button className="btn btn-sm btn-error">Ignore</button>
-                  </div>
-                </li>
-              );
-            })
-          )}
-        </ul>
-      </div>
-    </>
+    <section className="page">
+      <h1>Requests</h1>
+      {error && <p className="problem" role="alert">{error}</p>}
+      {!requests.length && !error && <p className="note">No one is waiting for an answer.</p>}
+      <ul className="rows">
+        {requests.map(({ _id, fromUserId: user }, i) => (
+          <li key={_id} data-closing={closing[_id]} style={{ "--i": i }}>
+            <Avatar user={user} />
+            <div>
+              <h2>{user.firstName} {user.lastName}</h2>
+              <p>{user.bio}</p>
+              <small>{user.skills?.join(", ")}</small>
+            </div>
+            <div className="row-actions">
+              <button className="no" onClick={() => review(_id, "rejected")} aria-label={`Ignore ${user.firstName}`}>Ignore</button>
+              <button className="yes" onClick={() => review(_id, "accepted")} aria-label={`Accept ${user.firstName}`}>Accept</button>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
-};
-
-export default ConnectionReceived;
+}

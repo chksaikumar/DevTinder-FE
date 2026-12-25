@@ -2,17 +2,12 @@ import { createSlice } from "@reduxjs/toolkit";
 
 const feedSlice = createSlice({
   name: "feed",
-  initialState: [],
+  initialState: null,
   reducers: {
-    addFeed: (state, action) => {
-      return action.payload;
-    },
-
-    removeFeed: (state, action) => {
-      return null;
-    },
+    addFeed: (state, action) => action.payload,
+    removeFromFeed: (state, action) => state.filter((person) => person._id !== action.payload),
   },
 });
 
 export default feedSlice.reducer;
-export const { addFeed, removeFeed } = feedSlice.actions;
+export const { addFeed, removeFromFeed } = feedSlice.actions;

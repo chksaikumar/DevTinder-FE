@@ -9,8 +9,8 @@ const Friendslice = createSlice({
       return action.payload;
     },
 
-    removeConnections: (state, action) => {
-      return null;
+    removeConnections: () => {
+      return [];
     },
   },
 });

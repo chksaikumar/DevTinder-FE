@@ -1,86 +1,57 @@
-import React, { useState } from "react";
-import axios from "axios";
+import { useState } from "react";
 import { useDispatch } from "react-redux";
+import { Link, useNavigate } from "react-router-dom";
 import { addUser } from "../redux/userSlice";
-import { useNavigate } from "react-router-dom";
-const apiUrl = import.meta.env.VITE_API_URL;
+import { api, isDemo, messageOf } from "../lib/api";
 
-const Login = () => {
-  const [email, setemail] = useState("sai@gmail.com");
-  const [password, setpassword] = useState("Kumar$123");
-  const [Error, setError] = useState("");
+// Handles both signing in and creating an account. The demo asks for neither an email nor a password.
+export default function Login({ register = false }) {
+  const [form, setForm] = useState({ firstName: "", lastName: "", emailId: "", password: "" });
+  const [error, setError] = useState("");
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const LoginHandler = async (e) => {
+  const set = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+
+  const enter = async (e) => {
     e.preventDefault();
+    setError("");
     try {
-      const response = await axios.post(
-        `${apiUrl}/login`,
-        {
-          emailId: email,
-          password: password,
-        },
-        { withCredentials: true }
-      );
-      dispatch(addUser(response.data));
+      const { emailId, password } = form;
+      const { data } = register ? await api.post("/signup", form) : await api.post("/login", { emailId, password });
+      dispatch(addUser(data.data || data));
       navigate("/");
-      // You can redirect or store token here
-    } catch (error) {
-      console.error(error.response?.data?.err);
-      setError(error.response?.data?.err || "Something went Error ");
+    } catch (err) {
+      setError(messageOf(err, register ? "Your account wasn't created. Try again." : "Login failed. Check your email and password."));
     }
   };
+
   return (
-    <div className="flex justify-center items-center min-h-screen bg-base-200">
-      <div className="card w-96 shadow-2xl bg-base-100">
-        <div className="card-body">
-          <h2 className="text-2xl font-bold text-center">Login</h2>
-          <form onSubmit={LoginHandler}>
-            <div className="form-control mb-4">
-              <label className="label">
-                <span className="label-text">Email</span>
-              </label>
-              <input
-                value={email}
-                type="email"
-                placeholder="Enter your email"
-                className="input input-bordered"
-                onChange={(e) => setemail(e.target.value)}
-              />
-            </div>
-
-            <div className="form-control mb-2">
-              <label className="label">
-                <span className="label-text">Password</span>
-              </label>
-              <input
-                value={password}
-                type="password"
-                placeholder="Enter your password"
-                className="input input-bordered"
-                onChange={(e) => setpassword(e.target.value)}
-              />
-            </div>
-
-            <p className="text-red-500">{Error}</p>
-
-            <div className="form-control flex items-center justify-center mt-5">
-              <button type="submit" className="btn btn-primary">
-                Login
-              </button>
-            </div>
-          </form>
-
-          <p className="text-center mt-4 text-sm">
-            Don't have an account?{" "}
-            <a href="/register" className="text-primary hover:underline">
-              Register here
-            </a>
-          </p>
-        </div>
+    <section className="door">
+      <div className="door-mark" aria-hidden="true">
+        <span>{"{"}</span><i></i><i></i><i></i><span>{"}"}</span>
       </div>
-    </div>
+      <form onSubmit={enter}>
+        <h1>Find someone to build with</h1>
+        {isDemo ? (
+          <p>DevTinder shows you one developer at a time. This demo uses sample profiles and stays in your browser, so there's nothing to sign up for.</p>
+        ) : (
+          <>
+            {register && (
+              <>
+                <label>First name<input name="firstName" required autoComplete="given-name" value={form.firstName} onChange={set} /></label>
+                <label>Last name<input name="lastName" autoComplete="family-name" value={form.lastName} onChange={set} /></label>
+              </>
+            )}
+            <label>Email<input name="emailId" type="email" required autoComplete="email" value={form.emailId} onChange={set} /></label>
+            <label>Password<input name="password" type="password" required autoComplete={register ? "new-password" : "current-password"} value={form.password} onChange={set} /></label>
+          </>
+        )}
+        {error && <p className="problem" role="alert">{error}</p>}
+        <button className="yes">{isDemo ? "Open the demo" : register ? "Create account" : "Log in"}</button>
+        {!isDemo && (
+          <p>{register ? <>Already registered? <Link to="/login">Log in</Link></> : <>New here? <Link to="/register">Create an account</Link></>}</p>
+        )}
+      </form>
+    </section>
   );
-};
-
-export default Login;
+}
