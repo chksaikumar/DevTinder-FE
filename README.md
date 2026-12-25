@@ -1,12 +1,24 @@
-# React + Vite
+# DevTinder
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Swipe through developers, send a request and make friends. Built with React 19, Redux Toolkit, Tailwind CSS and Vite.
 
-Currently, two official plugins are available:
+## Run it
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+```
+npm install
+npm run dev
+```
 
-## Expanding the ESLint configuration
+`npm run dev` talks to the backend address in `.env.development`. Change `VITE_API_URL` there if yours runs somewhere else.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Demo mode
+
+Without `VITE_API_URL`, the app runs as a demo: it answers its own requests in the browser with made-up people, and keeps your choices in local storage. The code for this is in `src/lib/demo.js`. The hosted version runs this way.
+
+## Check it
+
+```
+npm test
+npm run lint
+npm run build
+```
